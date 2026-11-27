@@ -1,0 +1,11 @@
+# Built binary
+/splitwarp
+
+# WireGuard/WARP profiles contain a private key
+*.conf
+
+# Private working notes, never published
+CLAUDE.md
+CLAUDE.local.md
+
+.DS_Store

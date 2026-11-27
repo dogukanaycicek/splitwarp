@@ -1,0 +1,14 @@
+{
+  "name": "youtube",
+  "enabled": false,
+  "mode": "auto",
+  "domains": [
+    "youtube.com",
+    "youtu.be",
+    "youtube-nocookie.com",
+    "ytimg.com",
+    "googlevideo.com",
+    "ggpht.com",
+    "youtubei.googleapis.com"
+  ]
+}

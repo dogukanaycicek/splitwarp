@@ -1,0 +1,11 @@
+{
+  "name": "twitter",
+  "enabled": false,
+  "mode": "auto",
+  "domains": [
+    "x.com",
+    "twitter.com",
+    "twimg.com",
+    "t.co"
+  ]
+}

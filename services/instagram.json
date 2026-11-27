@@ -1,0 +1,12 @@
+{
+  "name": "instagram",
+  "enabled": false,
+  "mode": "auto",
+  "domains": [
+    "instagram.com",
+    "cdninstagram.com",
+    "ig.me",
+    "instagr.am",
+    "fbcdn.net"
+  ]
+}
