@@ -36,8 +36,8 @@ It runs as your user and starts at login. It asks for your password once, for
 
 ### Windows
 
-Needs Windows 10 or 11. Download `splitwarp-windows-amd64.zip` (`arm64` for ARM PCs) from
-[Releases](https://github.com/dogukanaycicek/splitwarp/releases), extract it and run
+Needs Windows 10 or 11. Download `splitwarp-<version>-windows-amd64.zip` (`arm64` for ARM PCs)
+from [Releases](https://github.com/dogukanaycicek/splitwarp/releases), extract it and run
 `install.bat`. To remove it, run `uninstall.bat`.
 
 It runs as your user and starts at login, without a window. Windows asks for permission once,
