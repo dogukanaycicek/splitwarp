@@ -6,7 +6,7 @@ import (
 	"sort"
 )
 
-// buildPAC returns the proxy auto-config script macOS hands to browsers and apps.
+// buildPAC returns the proxy auto-config script the system hands to browsers and apps.
 // Only the listed domains are sent to the local proxy; everything else goes direct and
 // never touches this program. "; DIRECT" keeps sites reachable if the proxy is down.
 func buildPAC(m matcher) string {

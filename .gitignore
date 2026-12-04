@@ -1,5 +1,7 @@
-# Built binary
+# Built binary and release files
 /splitwarp
+/splitwarp.exe
+/dist/
 
 # WireGuard/WARP profiles contain a private key
 *.conf

@@ -1,7 +1,7 @@
 # splitwarp
 
-Opens sites blocked by SNI filtering on macOS. Only the sites you list are touched; all
-other traffic goes direct.
+Opens sites blocked by SNI filtering on macOS and Windows. Only the sites you list are
+touched; all other traffic goes direct.
 
 > Not a privacy or anonymity tool. When the WARP fallback is used, Cloudflare sees which
 > sites you connect to, not the content.
@@ -14,11 +14,13 @@ other traffic goes direct.
   through Cloudflare WARP. WARP is built in (WireGuard in userspace): no VPN interface, no
   conflict with other VPNs.
 - **Only listed sites:** a PAC file sends the listed domains to splitwarp's local proxy. For
-  apps that ignore proxy settings, `/etc/resolver` points only those domains at splitwarp.
-  Connections are passed on, never decrypted.
+  apps that ignore proxy settings, `/etc/resolver` (macOS) or NRPT rules (Windows) point only
+  those domains at splitwarp. Connections are passed on, never decrypted.
 - Listed domains are looked up over encrypted DNS (DNS-over-HTTPS).
 
 ## Install
+
+### macOS
 
 Needs macOS and Go 1.27+ (`brew install go`).
 
@@ -32,6 +34,20 @@ go build -o splitwarp .
 It runs as your user and starts at login. It asks for your password once, for
 `/etc/resolver`. Restart apps that were already open.
 
+### Windows
+
+Needs Windows 10 or 11. Download `splitwarp-windows-amd64.zip` (`arm64` for ARM PCs) from
+[Releases](https://github.com/dogukanaycicek/splitwarp/releases), extract it and run
+`install.bat`. To remove it, run `uninstall.bat`.
+
+It runs as your user and starts at login, without a window. Windows asks for permission once,
+for the NRPT and firewall rules. Restart apps that were already open.
+
+The program is not signed, so Windows may show "Windows protected your PC" the first time:
+choose **More info → Run anyway**.
+
+To build it yourself: `go build -o splitwarp.exe .` and then `.\splitwarp.exe install`.
+
 ### WARP fallback (optional)
 
 ```bash
@@ -40,7 +56,8 @@ wgcf register && wgcf generate
 ```
 
 [wgcf](https://github.com/ViRb3/wgcf) is an unofficial WARP client. Any WireGuard config
-for WARP works.
+for WARP works. On Windows, run `splitwarp.exe import-warp wgcf-profile.conf` in the folder
+you extracted.
 
 ## Usage
 
@@ -52,7 +69,11 @@ splitwarp start | stop
 splitwarp uninstall
 ```
 
-Services are JSON files in `~/Library/Application Support/splitwarp/services/`:
+On Windows, run these with the `splitwarp.exe` you extracted (the installed copy has no
+console output).
+
+Services are JSON files in `~/Library/Application Support/splitwarp/services/` (macOS) or
+`%LOCALAPPDATA%\splitwarp\services\` (Windows):
 
 ```json
 {
@@ -71,6 +92,8 @@ Services are JSON files in `~/Library/Application Support/splitwarp/services/`:
 
 ## What it changes
 
+### macOS
+
 | Where | What |
 | --- | --- |
 | `~/Library/Application Support/splitwarp/` | Program, services, WARP profile |
@@ -80,6 +103,17 @@ Services are JSON files in `~/Library/Application Support/splitwarp/services/`:
 | `/etc/resolver/<domain>` | One file per listed domain |
 | `127.0.0.1:47890`, `127.0.0.1:47853` (UDP) | Local proxy and PAC file, DNS |
 | Port 443 | Apps that ignore the proxy; connections from other machines are dropped |
+
+### Windows
+
+| Where | What |
+| --- | --- |
+| `%LOCALAPPDATA%\splitwarp\` | Program, services, WARP profile, log |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | Starts it at login (Task Manager → Startup apps) |
+| Settings → Network & internet → Proxy | "Use setup script" points at the PAC file |
+| NRPT (`Get-DnsClientNrptRule`) | One rule per listed domain |
+| Windows Firewall | One rule, "splitwarp (WARP)": lets the WARP fallback receive UDP |
+| `127.0.0.1:47890`, `127.0.0.1:53` (UDP), `127.0.0.1:443` | Local proxy and PAC file, DNS, apps that ignore the proxy |
 
 `splitwarp uninstall` reverts all of it except the folder with your services.
 
