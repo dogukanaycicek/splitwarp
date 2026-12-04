@@ -1,9 +1,11 @@
 name: release
 
-# Pushing a tag such as v1.0.0 builds the zips and attaches them to that tag's release.
+# Publishing a release (from your own account, with notes you wrote) builds the Windows zips and
+# attaches them to it. A line "<!-- sha256 -->" in the notes is replaced with the zips' SHA-256;
+# without that line they are added at the end. Running it again replaces both.
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -11,6 +13,8 @@ permissions:
 jobs:
   windows:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -21,17 +25,37 @@ jobs:
       - name: Build
         run: |
           for arch in amd64 arm64; do
-            dir="dist/splitwarp-windows-$arch"
+            name="splitwarp-${TAG#v}-windows-$arch"
+            dir="dist/$name"
             mkdir -p "$dir"
             GOOS=windows GOARCH=$arch CGO_ENABLED=0 go build -trimpath \
-              -ldflags "-s -w -X main.version=$GITHUB_REF_NAME" -o "$dir/splitwarp.exe" .
+              -ldflags "-s -w -X main.version=$TAG" -o "$dir/splitwarp.exe" .
             cp windows/install.bat windows/uninstall.bat "$dir/"
-            (cd "$dir" && zip -q "../splitwarp-windows-$arch.zip" splitwarp.exe install.bat uninstall.bat)
+            (cd "$dir" && zip -q "../$name.zip" splitwarp.exe install.bat uninstall.bat)
           done
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+          gh release upload "$TAG" dist/*.zip --clobber
+          {
+            echo '<!-- sha256 -->'
+            echo 'SHA-256 of the downloads:'
+            echo
+            for f in dist/*.zip; do
+              echo "- \`${f#dist/}\`: \`$(sha256sum "$f" | cut -d' ' -f1 | tr a-f A-F)\`"
+            done
+            echo '<!-- /sha256 -->'
+          } > dist/sha256.md
+          gh release view "$TAG" --json body --jq .body | tr -d '\r' > dist/notes.md
+          closed=$(grep -cx '<!-- /sha256 -->' dist/notes.md || true)
+          awk -v block=dist/sha256.md -v closed="$closed" '
+            !done && $0 == "<!-- sha256 -->" {
+              while ((getline line < block) > 0) print line
+              done = 1; skip = closed > 0; next
+            }
+            skip { if ($0 == "<!-- /sha256 -->") skip = 0; next }
+            { print }
+            END { if (!done) { print ""; while ((getline line < block) > 0) print line } }
+          ' dist/notes.md > dist/notes-new.md
+          gh release edit "$TAG" --notes-file dist/notes-new.md
