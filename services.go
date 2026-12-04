@@ -14,7 +14,7 @@ import (
 //go:embed services/*.json
 var defaultServicesFS embed.FS
 
-// Mode decides how a service's connections leave this Mac.
+// Mode decides how a service's connections leave this computer.
 type Mode string
 
 const (

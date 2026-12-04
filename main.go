@@ -1,6 +1,6 @@
 // splitwarp gets the sites you choose past DPI blocks: first directly with a split TLS
-// ClientHello, and through Cloudflare WARP only if that fails. Everything else on the Mac
-// goes direct and never touches this program.
+// ClientHello, and through Cloudflare WARP only if that fails. Everything else on the
+// computer goes direct and never touches this program. It runs on macOS and Windows.
 package main
 
 import (
@@ -9,7 +9,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"strings"
 	"syscall"
@@ -73,8 +72,10 @@ func main() {
 		err = cmdLogs()
 	case "version", "--version", "-v":
 		fmt.Println(appName, version)
-	case "_resolvers": // internal: run through sudo by syncResolvers
+	case "_resolvers": // internal: run as administrator (sudo, UAC) by syncResolvers
 		err = cmdApplyResolvers(args)
+	case "_agent": // internal, Windows: what the login entry runs; keeps "run" going
+		err = cmdAgent()
 	default:
 		usage()
 		os.Exit(2)
@@ -144,7 +145,7 @@ func cmdInstall() error {
 	if err := copyExecutable(installedBin()); err != nil {
 		return err
 	}
-	if err := writeAgentPlist(); err != nil {
+	if err := writeAgentConfig(); err != nil {
 		return err
 	}
 	if err := agentStart(); err != nil {
@@ -175,10 +176,11 @@ func cmdUninstall() error {
 	if err := agentStop(); err != nil {
 		return err
 	}
-	for _, p := range []string{agentPlistPath(), installedBin()} {
-		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
+	if err := removeAgentConfig(); err != nil {
+		return err
+	}
+	if err := os.Remove(installedBin()); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
 	}
 	fmt.Printf("Removed. Services and the WARP profile are kept in %q; delete that folder to remove them too.\n", appDir())
 	return nil
@@ -319,7 +321,7 @@ func cmdStatus() error {
 }
 
 func cmdLogs() error {
-	cmd := exec.Command("tail", "-n", "50", "-f", logPath())
+	cmd := logsCommand()
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	return cmd.Run()
 }

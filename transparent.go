@@ -7,7 +7,7 @@ import (
 )
 
 // serveTransparent picks up TLS connections from apps that ignore the system proxy. The
-// listed names resolve to this Mac for them (see dns.go and resolver.go); the server name
+// listed names resolve to this computer for them (see dns.go and resolver_*.go); the server name
 // in the ClientHello says where each connection was meant to go. Nothing is decrypted: the
 // bytes are passed on unchanged, so the app still verifies the real server's certificate.
 func (p *Proxy) serveTransparent(logger *log.Logger) {
@@ -29,7 +29,8 @@ func (p *Proxy) serveTransparent(logger *log.Logger) {
 }
 
 func (p *Proxy) handleTransparent(c net.Conn) {
-	// The listener has to be on all addresses to get port 443 without root; only serve this Mac.
+	// On macOS the listener has to be on all addresses to get port 443 without root; only
+	// serve this computer.
 	if ra, ok := c.RemoteAddr().(*net.TCPAddr); !ok || !ra.IP.IsLoopback() {
 		c.Close()
 		return

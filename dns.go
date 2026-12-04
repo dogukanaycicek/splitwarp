@@ -8,13 +8,13 @@ import (
 	"golang.org/x/net/dns/dnsmessage"
 )
 
-// Listed names resolve to this Mac for apps that use the system resolver; the
+// Listed names resolve to this computer for apps that use the system resolver; the
 // transparent listener on port 443 then picks their connections up.
 var localAnswer = [4]byte{127, 0, 0, 1}
 
 const localAnswerTTL = 60
 
-// serveDNS answers the questions macOS sends for the listed domains (see /etc/resolver).
+// serveDNS answers the questions the system sends for the listed domains (see resolver_*.go).
 // It only listens on loopback and only answers for names of enabled services.
 func (p *Proxy) serveDNS(logger *log.Logger) {
 	pc, err := net.ListenPacket("udp", dnsListenAddr)
