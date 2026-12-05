@@ -139,6 +139,7 @@ func cmdInstall() error {
 	if err != nil {
 		return err
 	}
+	ensureWarpProfile()
 	if err := agentStop(); err != nil {
 		return err
 	}
@@ -159,9 +160,6 @@ func cmdInstall() error {
 		return fmt.Errorf("%w\nEverything else is installed. Run '%s install' again in a terminal to finish", err, appName)
 	}
 	fmt.Println("Installed. It starts automatically when you log in.")
-	if _, err := os.Stat(warpConfPath()); err != nil {
-		fmt.Printf("No WARP profile yet: only the direct (split) method is available.\nTo enable the fallback: %s import-warp <wireguard.conf>\n", appName)
-	}
 	return cmdList()
 }
 
