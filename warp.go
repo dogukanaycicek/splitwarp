@@ -148,7 +148,7 @@ func (w *Warp) start(ctx context.Context) (*netstack.Net, error) {
 	data, err := os.ReadFile(w.path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return nil, fmt.Errorf("no WARP profile (run: %s import-warp <file>)", appName)
+			return nil, fmt.Errorf("no WARP profile (run %s install again to create one)", appName)
 		}
 		return nil, err
 	}

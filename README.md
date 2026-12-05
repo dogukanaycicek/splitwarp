@@ -48,16 +48,19 @@ choose **More info → Run anyway**.
 
 To build it yourself: `go build -o splitwarp.exe .` and then `.\splitwarp.exe install`.
 
-### WARP fallback (optional)
+### WARP fallback
+
+The first `install` creates a free Cloudflare WARP account for the fallback, as
+[wgcf](https://github.com/ViRb3/wgcf) does ([Cloudflare's terms](https://www.cloudflare.com/application/terms/)).
+If that fails, the split method still works; run `install` again to retry.
+
+To use another WireGuard profile for WARP instead:
 
 ```bash
-wgcf register && wgcf generate
 ./splitwarp import-warp wgcf-profile.conf
 ```
 
-[wgcf](https://github.com/ViRb3/wgcf) is an unofficial WARP client. Any WireGuard config
-for WARP works. On Windows, run `splitwarp.exe import-warp wgcf-profile.conf` in the folder
-you extracted.
+On Windows, run `splitwarp.exe import-warp wgcf-profile.conf` in the folder you extracted.
 
 ## Usage
 
