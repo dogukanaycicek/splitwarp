@@ -119,8 +119,19 @@ type Warp struct {
 	mu   sync.Mutex
 	tnet *netstack.Net
 	dev  *device.Device
+	up   time.Time // when this tunnel was brought up
 	http *http.Client
 }
+
+// A working tunnel renews its session with Cloudflare every two minutes (the 25 s keepalive
+// keeps traffic going), so a tunnel without a handshake for longer than warpDeadAfter, or
+// without any in its first warpFirstHandshake, gets no answers. It can stay that way until
+// the program restarts, so a failed dial then throws it away and the next one builds a new
+// tunnel: new socket, new handshake.
+const (
+	warpDeadAfter      = 3 * time.Minute
+	warpFirstHandshake = 15 * time.Second
+)
 
 func newWarp(path string, resolver *Resolver, logger *log.Logger) *Warp {
 	w := &Warp{path: path, resolver: resolver, logger: logger}
@@ -184,7 +195,7 @@ func (w *Warp) start(ctx context.Context) (*netstack.Net, error) {
 		dev.Close()
 		return nil, err
 	}
-	w.dev, w.tnet = dev, tnet
+	w.dev, w.tnet, w.up = dev, tnet, time.Now()
 	w.logger.Printf("warp: tunnel up (endpoint %s)", endpoint)
 	return tnet, nil
 }
@@ -215,5 +226,49 @@ func (w *Warp) DialContext(ctx context.Context, network, address string) (net.Co
 		}
 		lastErr = err
 	}
+	w.restartIfDead(tnet)
 	return nil, fmt.Errorf("warp dial %s: %w", address, lastErr)
+}
+
+// restartIfDead closes the tunnel tnet belongs to if Cloudflare stopped answering it.
+func (w *Warp) restartIfDead(tnet *netstack.Net) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.tnet != tnet || w.dev == nil {
+		return // already replaced
+	}
+	ipc, err := w.dev.IpcGet()
+	if err != nil {
+		return
+	}
+	last := lastHandshake(ipc)
+	switch {
+	case last.IsZero() && time.Since(w.up) > warpFirstHandshake:
+		w.logger.Printf("warp: no answer from Cloudflare in %s, restarting the tunnel", time.Since(w.up).Round(time.Second))
+	case !last.IsZero() && time.Since(last) > warpDeadAfter:
+		w.logger.Printf("warp: no answer from Cloudflare since %s, restarting the tunnel", last.Format(time.TimeOnly))
+	default:
+		return
+	}
+	w.dev.Close()
+	w.dev, w.tnet = nil, nil
+}
+
+// lastHandshake reads the peer's last handshake from the device's configuration dump
+// (the WireGuard UAPI format); zero if there has been none.
+func lastHandshake(ipc string) time.Time {
+	var sec, nsec int64
+	for _, line := range strings.Split(ipc, "\n") {
+		k, v, _ := strings.Cut(line, "=")
+		switch k {
+		case "last_handshake_time_sec":
+			sec, _ = strconv.ParseInt(v, 10, 64)
+		case "last_handshake_time_nsec":
+			nsec, _ = strconv.ParseInt(v, 10, 64)
+		}
+	}
+	if sec == 0 && nsec == 0 {
+		return time.Time{}
+	}
+	return time.Unix(sec, nsec)
 }
